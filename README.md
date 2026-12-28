@@ -37,13 +37,23 @@ impressora.desconectar()
 As funções são `suspend` e lançam `ErroImpressora` com uma mensagem pronta para mostrar: sem papel,
 quente demais, bateria fraca, conexão perdida. O protocolo está em [PROTOCOLO.md](PROTOCOLO.md).
 
+## Imprimir pelo Claude (MCP)
+
+`scripts/mcp_pd01.py` é um servidor MCP local, só para Windows com Bluetooth. Ele oferece três ações:
+`ver_previa`, `imprimir_etiqueta` e `estado_impressora`. Não abre porta de rede. Com `bleak` e
+`pillow` instalados:
+
+```
+claude mcp add --scope user pd01 -- python C:\caminho\scripts\mcp_pd01.py
+```
+
 ## Compilar
 
 - Android: `./gradlew :app:assembleDebug` dentro de `android/`, com JDK 17+ e o Android SDK 37.
 - Windows: `windows/compilar.ps1`, que usa o compilador já incluído no Windows.
 - Web: `web/index.html` é a mesma página usada pelo programa do Windows; abra no Chrome ou no Edge.
 
-Testes sem impressora: `./gradlew testDebugUnitTest`, `python -m unittest test_pd01` em
+Testes sem impressora: `./gradlew testDebugUnitTest`, `python -m unittest` em
 `scripts/` (com `bleak` e `pillow`) e `node web/testar.mjs`.
 
 ## Limitações
