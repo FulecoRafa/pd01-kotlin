@@ -10,8 +10,11 @@ Projeto pessoal, pequeno e sem vínculo com o fabricante. Testado em uma única 
 - **Android 8 ou mais novo:** [Etiquetas.apk](https://github.com/FulecoRafa/pd01-kotlin/releases/latest/download/Etiquetas.apk)
 - **Windows 10 ou 11:** [Etiquetas.exe](https://github.com/FulecoRafa/pd01-kotlin/releases/latest/download/Etiquetas.exe)
 
-Digite o texto, desenhe por cima se quiser, escolha o comprimento e imprima. A impressora atende um
-aparelho por vez: se ela não aparecer, feche o app nos outros.
+Digite o texto, ponha uma foto ou desenhe por cima se quiser, escolha o comprimento e imprima. A
+impressora atende um aparelho por vez: se ela não aparecer, feche o app nos outros.
+
+O texto aceita um markdown bem simples: `# título`, `- item`, `1. numerado`, `- [ ] tarefa` e
+`- [x] tarefa feita`. As fotos saem em preto e branco, com os cinzas feitos de pontinhos.
 
 O Android e o Windows avisam que o app é de um desenvolvedor desconhecido, porque ele não passou por
 loja nem tem certificado pago. No Windows: *Mais informações* → *Executar assim mesmo*. No Android,
@@ -40,7 +43,7 @@ quente demais, bateria fraca, conexão perdida. O protocolo está em [PROTOCOLO.
 - Windows: `windows/compilar.ps1`, que usa o compilador já incluído no Windows.
 - Web: `web/index.html` é a mesma página usada pelo programa do Windows; abra no Chrome ou no Edge.
 
-Testes sem impressora: `./gradlew :impressora:testDebugUnitTest`, `python -m unittest test_pd01` em
+Testes sem impressora: `./gradlew testDebugUnitTest`, `python -m unittest test_pd01` em
 `scripts/` (com `bleak` e `pillow`) e `node web/testar.mjs`.
 
 ## Limitações

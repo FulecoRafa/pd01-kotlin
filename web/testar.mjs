@@ -11,6 +11,21 @@ const bloco = id => html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</scri
 const { montar, pedirEstado, pacote, Impressora, hex } =
   new Function(bloco('protocolo') + bloco('conexao') + 'return { montar, pedirEstado, pacote, Impressora, hex };')();
 
+// Markdown: os mesmos casos de MarkdownTest.kt.
+const { interpretar, alternar, continuar } = new Function(bloco('markdown') + 'return { interpretar, alternar, continuar };')();
+assert.equal(interpretar('# Compras\n- [ ] leite\n[x] pão\n- ovos\n12) sal\n28/12\n**arroz**\n-5 graus\n- [ ]').map(l => `${l.tipo}|${l.marca}|${l.texto}`).join(' '),
+  'titulo||Compras tarefa||leite tarefa|x|pão item||ovos numero|12.|sal texto||28/12 texto||arroz texto||-5 graus tarefa||');
+assert.equal(alternar('# T\na\n\n- b', 'tarefa'), '# T\n- [ ] a\n\n- [ ] b');
+assert.equal(alternar('- [x] a\nb', 'numero'), '1. a\n2. b');
+assert.equal(alternar('1. a\n2. b', 'numero'), 'a\nb');
+assert.equal(alternar('', 'item'), '- ');
+assert.equal(alternar('# T', 'numero'), '# T\n1. ');
+assert.deepEqual(['- [x] a', '9. a', '- a', 'a', '- [ ] '].map(continuar), ['- [ ] ', '10. ', '- ', '', null]);
+
+// Nomes repetidos entre os blocos da página: o segundo apagaria o primeiro.
+const nomes = [...html.matchAll(/^(?:async )?(?:function|class|const|let) (\w+)/gm)].map(m => m[1]);
+assert.deepEqual(nomes.filter((n, i) => nomes.indexOf(n) !== i), []);
+
 // Mesma imagem nos dois lados: tem que dar os mesmos bytes.
 const pontos = Uint8Array.from({ length: 384 * 40 }, (_, i) => (i * 7 + (i >> 5)) % 5 === 0 ? 1 : 0);
 const py = execFileSync(`${raiz}.venv/Scripts/python.exe`, ['-B', '-c', `
@@ -36,4 +51,4 @@ await Promise.all([
   (async () => { const { p, escritos } = falsa([0, 0x80, 0]); await p.imprimir(pontos); assert.ok(hex(escritos).includes(py)); })(),
   (async () => { const { p, escritos } = falsa([1]); await assert.rejects(p.imprimir(pontos), /sem papel/); assert.equal(escritos.length, 9); })(),
 ]);
-console.log('ok: bytes iguais aos do Python, pausa, espera e falta de papel');
+console.log('ok: markdown, bytes iguais aos do Python, pausa, espera e falta de papel');

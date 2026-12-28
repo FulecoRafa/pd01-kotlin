@@ -4,6 +4,8 @@ package app.etiquetas.cozinha
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
@@ -20,6 +23,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,7 +68,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -71,7 +78,10 @@ import app.etiquetas.impressora.ErroImpressora
 import app.etiquetas.impressora.Impressora
 import app.etiquetas.impressora.Protocolo.LARGURA
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import kotlin.math.roundToInt
 
 private val Vinho = Color(0xFF7A2440)
@@ -85,7 +95,11 @@ private val Cores = lightColorScheme(
 
 class Modelo(app: Application) : AndroidViewModel(app) {
     val impressora = Impressora(app)
-    var texto by mutableStateOf("Feijão\n28/12")
+    var campo by mutableStateOf(TextFieldValue("Feijão\n28/12"))
+        private set
+    val texto get() = campo.text
+    var foto by mutableStateOf<Bitmap?>(null)
+        private set
     var comprimento by mutableStateOf(30)
     val tracos = mutableStateListOf<List<Ponto>>()
     var ocupada by mutableStateOf(false)
@@ -95,10 +109,52 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var erro by mutableStateOf(false)
         private set
     private var naTela = true
+    private var textoAnterior = texto // texto antes da última tecla
 
     fun avisar(mensagem: String, ehErro: Boolean = false) {
         aviso = mensagem
         erro = ehErro
+    }
+
+    /** Enter dentro de uma lista já começa o próximo item. */
+    fun digitar(novo: TextFieldValue) {
+        val cursor = novo.selection.start
+        campo = novo
+        if (novo.text.length != textoAnterior.length + 1 || cursor < 1 || novo.text[cursor - 1] != '\n') {
+            textoAnterior = novo.text
+            return
+        }
+        val antes = novo.text.take(cursor - 1)
+        val comeco = antes.lastIndexOf('\n') + 1
+        val marca = continuar(antes.substring(comeco))
+        val inicio = if (marca == null) novo.text.take(comeco) else novo.text.take(cursor) + marca
+        campo = TextFieldValue(inicio + novo.text.drop(cursor), TextRange(inicio.length))
+        textoAnterior = campo.text
+    }
+
+    fun virarLista(tipo: Tipo) {
+        val novo = alternar(texto, tipo)
+        campo = TextFieldValue(novo, TextRange(novo.length))
+        textoAnterior = novo
+    }
+
+    fun escolherFoto(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                val nova = withContext(Dispatchers.IO) { abrirFoto(getApplication<Application>().contentResolver, uri) }
+                foto = nova
+                // Comprimento em que a foto ocupa a largura toda do papel.
+                val mm = 48f * nova.height / nova.width / (if (texto.isBlank()) 1f else 1 - PARTE_TEXTO)
+                comprimento = ((mm / 5).roundToInt() * 5).coerceIn(10, 100)
+                if (!ocupada) avisar("")
+            } catch (e: IOException) {
+                avisar("Não consegui abrir essa imagem. Tente outra foto.", true)
+            }
+        }
+    }
+
+    fun removerFoto() {
+        foto = null
     }
 
     fun conectar() = fazer("Procurando a impressora…", "Impressora conectada.") { impressora.conectar() }
@@ -202,11 +258,24 @@ private fun Modifier.riscavel(aoSoltar: (List<Ponto>) -> Unit): Modifier {
 }
 
 @Composable
+private fun BotaoMenor(texto: String, aoTocar: () -> Unit) = OutlinedButton(
+    onClick = aoTocar,
+    shape = RoundedCornerShape(10.dp),
+    border = BorderStroke(1.5.dp, Vinho),
+    contentPadding = PaddingValues(horizontal = 14.dp),
+) { Text(texto) }
+
+@Composable
 private fun Tela(m: Modelo) {
     val contexto = LocalContext.current
     val conectada by m.impressora.conectada.collectAsState()
-    val etiqueta = remember(m.texto, m.comprimento, m.tracos.size, m.tracos.lastOrNull()) { desenhar(m.texto, m.comprimento, m.tracos.toList()) }
-    val naoCabe = m.texto.isNotBlank() && etiqueta.pontos == null
+    val (_, altoFoto) = dividir(m.texto.isNotBlank(), m.foto != null, m.comprimento)
+    val foto = remember(m.foto, altoFoto) { m.foto?.let { pontilhar(it, LARGURA, altoFoto) } }
+    val etiqueta = remember(m.texto, m.comprimento, m.tracos.size, m.tracos.lastOrNull(), foto) {
+        desenhar(m.texto, m.comprimento, m.tracos.toList(), foto)
+    }
+    val naoCabe = !etiqueta.textoCabe
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(m::escolherFoto) }
 
     var aoPermitir by remember { mutableStateOf<(() -> Unit)?>(null) }
     val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { respostas ->
@@ -251,8 +320,8 @@ private fun Tela(m: Modelo) {
             }
 
             OutlinedTextField(
-                value = m.texto,
-                onValueChange = { m.texto = it },
+                value = m.campo,
+                onValueChange = m::digitar,
                 label = { Text("Texto da etiqueta") },
                 isError = naoCabe,
                 supportingText = if (naoCabe) ({ Text("O texto não cabe. Aumente o comprimento ou encurte o texto.") }) else null,
@@ -263,6 +332,16 @@ private fun Tela(m: Modelo) {
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth(),
             )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BotaoMenor("☐ Tarefas") { m.virarLista(Tipo.TAREFA) }
+                BotaoMenor("1. Numerada") { m.virarLista(Tipo.NUMERO) }
+                BotaoMenor("• Itens") { m.virarLista(Tipo.ITEM) }
+                BotaoMenor(if (m.foto == null) "Escolher foto" else "Trocar foto") {
+                    galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (m.foto != null) BotaoMenor("Remover foto") { m.removerFoto() }
+            }
+            Text("Para um título maior, comece a linha com #.", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Column {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
