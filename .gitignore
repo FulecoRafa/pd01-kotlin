@@ -1,0 +1,16 @@
+# material de terceiros e ferramentas baixadas
+/captura/
+/ferramentas/
+/.venv/
+/publicar/
+# chave de assinatura e caminhos deste computador
+*.jks
+assinatura.properties
+local.properties
+/android/compilar.ps1
+# saidas de compilacao
+build/
+.gradle/
+.kotlin/
+__pycache__/
+*.exe

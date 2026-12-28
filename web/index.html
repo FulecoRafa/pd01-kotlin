@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiquetas da cozinha</title>
+<style>
+  :root {
+    color-scheme: light;
+    --fundo: #dfe6ea; --corpo: #f6f0e6; --sombra: #d9cfbf; --vinho: #7a2440; --rosa: #eda9b8;
+    --tinta: #2b2226; --suave: #675a5f; --papel: #fffefb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--fundo); color: var(--tinta);
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    display: grid; grid-template-columns: minmax(300px, 400px) minmax(340px, 1fr);
+  }
+  form { background: var(--papel); padding: 40px 32px; display: flex; flex-direction: column; gap: 28px; }
+  h1 { font-size: 28px; line-height: 1.15; margin: 0; color: var(--vinho); letter-spacing: -.01em; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 130px; resize: vertical; padding: 12px 14px; font: inherit; font-size: 18px;
+    color: inherit; background: #fff; border: 1.5px solid #a99ca0; border-radius: 10px;
+  }
+  .linha { display: flex; justify-content: space-between; align-items: baseline; }
+  output { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--vinho); }
+  input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--vinho); }
+  button { font: inherit; font-weight: 600; border-radius: 10px; min-height: 48px; padding: 0 20px; cursor: pointer; }
+  #imprimir { background: var(--vinho); color: #fff; border: 0; font-size: 18px; min-height: 56px; }
+  #conectar { background: none; color: var(--vinho); border: 1.5px solid var(--vinho); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--rosa); outline-offset: 2px; }
+  .acoes { display: grid; gap: 12px; }
+  #aviso { margin: 0; min-height: 3em; color: var(--suave); }
+  #aviso.erro { color: #a3132b; font-weight: 600; }
+
+  main { display: flex; flex-direction: column; align-items: center; padding: 40px 24px; }
+  .impressora {
+    width: 390px; height: 128px; background: var(--corpo); border-radius: 44px 44px 14px 14px; position: relative; z-index: 1;
+    box-shadow: inset 0 -10px 0 var(--sombra); display: flex; justify-content: center; align-items: center; gap: 34px;
+  }
+  .impressora::after { content: ""; position: absolute; bottom: 0; left: 32px; right: 32px; height: 6px; border-radius: 3px; background: var(--tinta); }
+  .olho { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 36% 36%, #fff 0 24%, transparent 26%), var(--vinho); }
+  .boca { width: 40px; height: 18px; }
+  .papel { width: 300px; background: var(--papel); padding: 0 6px 34px; margin-top: -3px; box-shadow: 0 10px 24px #2b222626;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), 97.5% 100%, 95% calc(100% - 6px), 92.5% 100%, 90% calc(100% - 6px), 87.5% 100%, 85% calc(100% - 6px), 82.5% 100%, 80% calc(100% - 6px), 77.5% 100%, 75% calc(100% - 6px), 72.5% 100%, 70% calc(100% - 6px), 67.5% 100%, 65% calc(100% - 6px), 62.5% 100%, 60% calc(100% - 6px), 57.5% 100%, 55% calc(100% - 6px), 52.5% 100%, 50% calc(100% - 6px), 47.5% 100%, 45% calc(100% - 6px), 42.5% 100%, 40% calc(100% - 6px), 37.5% 100%, 35% calc(100% - 6px), 32.5% 100%, 30% calc(100% - 6px), 27.5% 100%, 25% calc(100% - 6px), 22.5% 100%, 20% calc(100% - 6px), 17.5% 100%, 15% calc(100% - 6px), 12.5% 100%, 10% calc(100% - 6px), 7.5% 100%, 5% calc(100% - 6px), 2.5% 100%, 0 calc(100% - 6px)); }
+  canvas { display: block; width: 288px; cursor: crosshair; touch-action: none; }
+  .desenho { display: flex; gap: 8px; margin-top: 12px; }
+  .desenho button { background: none; border: 1.5px solid var(--vinho); color: var(--vinho); min-height: 40px; padding: 0 14px; }
+  .medida { color: #4d4347; margin-top: 16px; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; } main { order: -1; padding: 24px 12px; } .impressora { width: 340px; } form { padding: 28px 20px; } }
+</style>
+</head>
+<body>
+<form id="form">
+  <h1>Etiquetas da cozinha</h1>
+  <div>
+    <label for="texto">Texto da etiqueta</label>
+    <textarea id="texto" spellcheck="true">Feijão
+28/12</textarea>
+  </div>
+  <div>
+    <div class="linha"><label for="comprimento">Comprimento</label><output id="mm" for="comprimento">30 mm</output></div>
+    <input type="range" id="comprimento" min="10" max="100" step="5" value="30">
+  </div>
+  <div class="acoes">
+    <button id="imprimir">Imprimir etiqueta</button>
+    <button id="conectar" type="button">Conectar à impressora</button>
+  </div>
+  <p id="aviso" role="status"></p>
+</form>
+<main>
+  <div class="impressora" aria-hidden="true">
+    <span class="olho"></span>
+    <svg class="boca" viewBox="0 0 40 18" fill="none" stroke="#7a2440" stroke-width="4" stroke-linecap="round"><path d="M3 3c0 14 17 14 17 1c0 13 17 13 17-1"/></svg>
+    <span class="olho"></span>
+  </div>
+  <div class="papel"><canvas id="previa" width="384" height="240" role="img" aria-label="Prévia da etiqueta"></canvas></div>
+  <div class="medida"><span id="medida"></span> · Desenhe direto na etiqueta com o mouse</div>
+  <div class="desenho">
+    <button type="button" id="desfazer">Desfazer traço</button>
+    <button type="button" id="apagar">Apagar desenho</button>
+  </div>
+</main>
+
+<script id="protocolo">
+// Protocolo da PD01. Detalhes em PROTOCOLO.md; precisa gerar os mesmos bytes que scripts/pd01.py.
+const LARGURA = 384, PONTOS_MM = 8, TEMPERATURA_MAX = 60, IMPRIMINDO = 0x80;
+const ESTADOS = { 0x01: 'A impressora está sem papel.', 0x09: 'A impressora está sem papel.',
+  0x04: 'A impressora está quente demais. Espere alguns minutos.', 0xD2: 'A impressora está quente demais. Espere alguns minutos.',
+  0x08: 'A bateria da impressora está fraca.' };
+
+function crc8(dados) {
+  let crc = 0;
+  for (const b of dados) {
+    crc ^= b;
+    for (let i = 0; i < 8; i++) crc = crc & 0x80 ? ((crc << 1) ^ 0x07) & 0xFF : crc << 1;
+  }
+  return crc;
+}
+const pacote = (cmd, dados) => [0x51, 0x78, cmd, 0, dados.length & 0xFF, dados.length >> 8, ...dados, crc8(dados), 0xFF];
+const pedirEstado = () => pacote(0xA3, [0]);
+
+/** pontos: um valor por ponto, diferente de zero = preto, linha a linha. */
+function montar(pontos, densidade = 100, energia = 10000, avancoMm = 12) {
+  const altura = pontos.length / LARGURA, avanco = avancoMm * PONTOS_MM, saida = [];
+  if (!Number.isInteger(altura) || altura < 1 || altura > 100 * PONTOS_MM) throw new Error('tamanho de etiqueta inválido');
+  if (!(densidade >= 1 && densidade <= 130 && energia >= 1 && energia <= 15000)) throw new Error('intensidade fora do limite');
+  const por = p => { for (const b of p) saida.push(b); };
+  por(pacote(0xF2, [1, densidade])); por(pedirEstado()); por(pacote(0xA4, [0x33]));
+  por(pacote(0xA6, [0xAA, 0x55, 0x17, 0x38, 0x44, 0x5F, 0x5F, 0x5F, 0x44, 0x38, 0x2C]));
+  por(pacote(0xAF, [energia & 0xFF, energia >> 8])); por(pacote(0xBE, [0])); por(pacote(0xBD, [10]));
+  for (let y = 0; y < altura; y++) {
+    const linha = new Array(LARGURA / 8).fill(0);
+    for (let x = 0; x < LARGURA; x++) if (pontos[y * LARGURA + x]) linha[x >> 3] |= 1 << (x & 7);
+    por(pacote(0xA2, linha));
+  }
+  por(pacote(0xBD, [10])); por(pacote(0xA1, [avanco & 0xFF, avanco >> 8]));
+  por(pacote(0xA6, [0xAA, 0x55, 0x17, 0, 0, 0, 0, 0, 0, 0, 0x17])); por(pedirEstado());
+  return Uint8Array.from(saida);
+}
+</script>
+
+<script id="conexao">
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+const hex = d => Array.from(d, b => b.toString(16).padStart(2, '0')).join('');
+
+class Impressora {
+  constructor(aoMudar) { this.aoMudar = aoMudar; this.zerar(); }
+  zerar() { this.escrita = null; this.pausada = false; this.temperatura = null; this.aoEstado = null; }
+  get conectada() { return !!this.escrita; }
+
+  async conectar() {
+    if (!this.aparelho) {
+      this.aparelho = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'PD01' }], optionalServices: [0xAE30] });
+      this.aparelho.addEventListener('gattserverdisconnected', () => { this.zerar(); this.aoMudar(); });
+    }
+    try {
+      const servico = await (await this.aparelho.gatt.connect()).getPrimaryService(0xAE30);
+      const avisos = await servico.getCharacteristic(0xAE02);
+      avisos.addEventListener('characteristicvaluechanged', e => {
+        const v = e.target.value; this.receber(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+      });
+      await avisos.startNotifications();
+      this.escrita = await servico.getCharacteristic(0xAE01);
+    } catch (e) { this.desconectar(); throw e; }
+    this.aoMudar();
+  }
+  desconectar() { this.aparelho?.gatt.disconnect(); this.zerar(); this.aoMudar(); }
+
+  receber(d) {
+    const h = hex(d);
+    if (h === '5178ae0101001070ff') this.pausada = true;
+    else if (h === '5178ae0101000000ff') this.pausada = false;
+    else if (h.startsWith('5178a3') && d.length >= 8) this.aoEstado?.(d[6]);
+    else if (h.startsWith('5178d3') && d.length >= 8 && d[6] < 0xFE) this.temperatura = d[6];
+  }
+  async enviar(dados) {
+    for (let i = 0; i < dados.length; i += 120) {
+      for (let t = 0; this.pausada; t += 20) {
+        if (t > 30000) throw new Error('A impressora pausou e não voltou. Desligue e ligue de novo.');
+        await esperar(20);
+      }
+      if (!this.escrita) throw new Error('A conexão caiu durante a impressão.');
+      await this.escrita.writeValueWithoutResponse(dados.slice(i, i + 120));
+      await esperar(30);
+    }
+  }
+  async estado() {
+    const resposta = new Promise((ok, falha) => {
+      const limite = setTimeout(() => falha(new Error('A impressora não respondeu. Desligue e ligue de novo.')), 5000);
+      this.aoEstado = v => { clearTimeout(limite); this.aoEstado = null; ok(v); };
+    });
+    resposta.catch(() => {});
+    await this.enviar(Uint8Array.from(pedirEstado()));
+    return resposta;
+  }
+  async conferir() {
+    const v = await this.estado();
+    if (v !== 0) throw new Error(ESTADOS[v] ?? `A impressora respondeu um estado desconhecido (${v}).`);
+    if (this.temperatura >= TEMPERATURA_MAX) throw new Error(`A impressora está a ${this.temperatura} °C. Espere esfriar.`);
+  }
+  async imprimir(pontos) {
+    const dados = montar(pontos);
+    await this.conferir();
+    await this.enviar(dados);
+    for (let i = 0; i < 40; i++) {
+      await esperar(1000);
+      if (await this.estado() !== IMPRIMINDO) return this.conferir();
+    }
+    throw new Error('A impressora não terminou a tempo.');
+  }
+}
+</script>
+
+<script id="tela">
+const $ = id => document.getElementById(id);
+const ctx = $('previa').getContext('2d', { willReadFrequently: true });
+const MARGEM = 12, TRACO = 6;
+const tracos = []; // cada traço é uma lista de [x, y] em pontos da impressora
+let pontos = null, ocupada = false;
+
+function quebrar(texto, largura) {
+  const linhas = [];
+  for (const paragrafo of texto.split('\n')) {
+    let atual = '';
+    for (const palavra of paragrafo.split(/\s+/).filter(Boolean)) {
+      if (ctx.measureText(palavra).width > largura) return null;
+      const junto = atual ? atual + ' ' + palavra : palavra;
+      if (ctx.measureText(junto).width <= largura) atual = junto; else { linhas.push(atual); atual = palavra; }
+    }
+    linhas.push(atual);
+  }
+  return linhas;
+}
+function escrever(texto, altura) {
+  for (let t = 160; t >= 18; t -= 2) {
+    ctx.font = `bold ${t}px Arial, Helvetica, sans-serif`;
+    const linhas = quebrar(texto, LARGURA - 2 * MARGEM), passo = t * 1.15;
+    if (!linhas || linhas.length * passo > altura - 2 * MARGEM) continue;
+    ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    linhas.forEach((l, i) => ctx.fillText(l, LARGURA / 2, altura / 2 + (i - (linhas.length - 1) / 2) * passo));
+    return true;
+  }
+  return false;
+}
+function riscar() {
+  ctx.strokeStyle = '#000'; ctx.lineWidth = TRACO; ctx.lineCap = ctx.lineJoin = 'round';
+  for (const t of tracos) {
+    ctx.beginPath(); ctx.moveTo(...t[0]); ctx.lineTo(t[0][0] + .1, t[0][1]);
+    for (const p of t) ctx.lineTo(...p);
+    ctx.stroke();
+  }
+}
+/** Usa a maior letra que cabe na etiqueta e põe o desenho por cima. */
+function desenhar() {
+  const mm = +$('comprimento').value, altura = mm * PONTOS_MM, texto = $('texto').value.trim();
+  $('mm').value = mm + ' mm';
+  $('medida').textContent = `48 × ${mm} mm`;
+  $('previa').height = altura;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, LARGURA, altura);
+  pontos = null;
+  const cabe = !texto || escrever(texto, altura);
+  riscar();
+  if (cabe && (texto || tracos.length)) {
+    const img = ctx.getImageData(0, 0, LARGURA, altura);
+    pontos = new Uint8Array(LARGURA * altura);
+    for (let i = 0; i < pontos.length; i++) {
+      pontos[i] = img.data[i * 4] < 128 ? 1 : 0;
+      img.data.fill(pontos[i] ? 0 : 255, i * 4, i * 4 + 3);
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  if (!ocupada) avisar(!cabe ? 'O texto não cabe. Aumente o comprimento ou encurte o texto.' : '', true);
+  atualizar();
+}
+function avisar(msg, erro = false) { $('aviso').textContent = msg; $('aviso').classList.toggle('erro', erro && !!msg); }
+function atualizar() {
+  $('desfazer').disabled = $('apagar').disabled = !tracos.length;
+  $('imprimir').disabled = ocupada || !pontos || !navigator.bluetooth;
+  $('conectar').disabled = ocupada || !navigator.bluetooth;
+  $('conectar').textContent = impressora.conectada ? 'Desconectar da impressora' : 'Conectar à impressora';
+}
+async function fazer(inicio, acao, fim) {
+  ocupada = true; avisar(inicio); atualizar();
+  const comeco = performance.now();
+  try { await acao(); avisar(fim); }
+  catch (e) {
+    // Cancelado antes de dar tempo de clicar: o navegador nem mostrou a lista (ex.: painel do Claude).
+    if (e.name === 'NotFoundError' && performance.now() - comeco < 400) avisar('Este navegador não mostra a lista de impressoras. Abra esta página no Chrome ou no Edge.', true);
+    else if (e.name === 'NotFoundError') avisar('Nenhuma impressora foi escolhida.');
+    else if (e.name === 'NetworkError') avisar('Não consegui conectar. Confira se a impressora está ligada e livre do celular.', true);
+    else avisar(e.message, true);
+  } finally { ocupada = false; atualizar(); }
+}
+const impressora = new Impressora(() => atualizar());
+
+$('texto').addEventListener('input', desenhar);
+$('comprimento').addEventListener('input', desenhar);
+const onde = e => { const r = $('previa').getBoundingClientRect(), f = LARGURA / r.width; return [(e.clientX - r.left) * f, (e.clientY - r.top) * f]; };
+let riscando = false;
+$('previa').addEventListener('pointerdown', e => {
+  if (e.button) return;
+  $('previa').setPointerCapture(e.pointerId); riscando = true; tracos.push([onde(e)]); desenhar();
+});
+$('previa').addEventListener('pointermove', e => { if (riscando) { tracos.at(-1).push(onde(e)); desenhar(); } });
+for (const fim of ['pointerup', 'pointercancel']) $('previa').addEventListener(fim, () => { riscando = false; });
+$('desfazer').addEventListener('click', () => { tracos.pop(); desenhar(); });
+$('apagar').addEventListener('click', () => { tracos.length = 0; desenhar(); });
+$('conectar').addEventListener('click', () => {
+  if (impressora.conectada) { impressora.desconectar(); avisar('Impressora desconectada.'); }
+  else fazer('Procurando a impressora…', () => impressora.conectar(), 'Impressora conectada.');
+});
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (ocupada || !pontos) return;
+  const etiqueta = pontos;
+  fazer('Imprimindo…', async () => {
+    if (!impressora.conectada) await impressora.conectar();
+    await impressora.imprimir(etiqueta);
+  }, 'Etiqueta impressa.');
+});
+desenhar();
+if (!navigator.bluetooth) avisar('Este navegador não acessa Bluetooth. Abra esta página no Chrome ou no Edge.', true);
+</script>
+</body>
+</html>
